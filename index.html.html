@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Urna IPB Mobile - Controle</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: #111; 
+            color: #003366; 
+            margin: 0; 
+            display: flex; 
+            flex-direction: column;
+            align-items: center; 
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        /* Urna */
+        .urna { 
+            background: #003366; 
+            width: 100%; 
+            max-width: 380px; 
+            padding: 15px; 
+            border-radius: 15px; 
+            display: flex;
+            flex-direction: column;
+            border: 2px solid #C5A059;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+
+        .contador-painel { 
+            background: #002244; 
+            color: #C5A059; 
+            padding: 8px; 
+            margin-bottom: 10px; 
+            border-radius: 5px; 
+            font-size: 13px; 
+            text-align: center;
+            border: 1px solid #C5A059; 
+        }
+
+        .tela { 
+            background: #ffffff; 
+            padding: 10px; 
+            border-radius: 5px; 
+            height: 280px;
+            display: flex; 
+            flex-direction: column; 
+            border: 4px solid #333; 
+            position: relative; 
+        }
+
+        .header-eleicao { border-bottom: 2px solid #003366; margin-bottom: 8px; padding-bottom: 5px; }
+        .tipo-eleicao { font-size: 10px; font-weight: bold; color: #003366; display: block; }
+        .cargo-eleicao { font-size: 16px; font-weight: bold; color: #d35400; text-transform: uppercase; }
+        
+        .logo-sarca { display: block; margin: 2px auto; width: 60px; }
+        .numero-area { font-size: 22px; font-weight: bold; color: #003366; }
+        
+        .foto-candidato { 
+            position: absolute; top: 75px; right: 10px; 
+            width: 70px; height: 90px; 
+            border: 2px solid #003366; display: none; 
+        }
+        .foto-candidato img { width: 100%; height: 100%; object-fit: cover; }
+
+        .nome-candidato { font-size: 16px; font-weight: bold; margin-top: 5px; color: #003366; }
+        .selecionados-lista { 
+            font-size: 11px; margin-top: auto; 
+            padding-top: 5px; border-top: 1px solid #ddd;
+            color: #444; height: 45px; overflow-y: auto;
+        }
+
+        /* Teclado Numérico */
+        .teclado { 
+            margin-top: 15px; 
+            background: #222; 
+            padding: 10px; 
+            border-radius: 8px; 
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .teclado button { 
+            height: 50px; background: #444; color: white; 
+            font-size: 20px; border: none; border-radius: 8px; 
+            box-shadow: 0 3px 0 #000; cursor: pointer;
+        }
+        .teclado button:active { box-shadow: 0 1px 0 #000; transform: translateY(2px); }
+
+        .btn-corrige { background: #d35400 !important; font-size: 11px !important; }
+
+        .acoes { 
+            margin-top: 15px; 
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+        }
+
+        .btn-acao { 
+            padding: 12px 5px; border: none; border-radius: 8px; 
+            font-weight: bold; text-transform: uppercase; font-size: 11px; cursor: pointer;
+        }
+
+        .btn-branco { background: #ffffff; color: #000000; }
+        .btn-adicionar { background: #C5A059; color: #003366; }
+        .btn-confirmar { background: #27ae60; color: white; }
+
+        /* PAINEL DO MESÁRIO (CONTROLE) */
+        .painel-mesario {
+            margin-top: 20px;
+            width: 100%;
+            max-width: 380px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .btn-controle {
+            padding: 15px;
+            border: 2px solid #C5A059;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            color: white;
+        }
+
+        .btn-f1 { background: #004080; } /* Azul para liberar */
+
+    </style>
+</head>
+<body>
+
+<div class="urna">
+    <div class="contador-painel">ELEITORES COMPUTADOS: <span id="qtd-eleitores">0</span></div>
+    
+    <div class="tela" id="tela-urna">
+        <div id="conteudo-dinamico" style="height: 100%; display: flex; flex-direction: column;">
+            <div class="header-eleicao">
+                <span class="tipo-eleicao" id="txt-eleicao">CONSELHO IPB BONGI</span>
+                <span class="cargo-eleicao" id="txt-cargo">Aguardando...</span>
+            </div>
+            <img src="https://via.placeholder.com/70x70.png?text=LOGO" class="logo-sarca" alt="Logo">
+            <div class="numero-area">NÚMERO: <span id="exibe-numero">--</span></div>
+            <div class="foto-candidato" id="foto-box"><img src="" id="img-candidato"></div>
+            <div class="nome-candidato" id="nome-exibe"></div>
+            <div class="selecionados-lista" id="lista-votos">Aguardando liberação pelo mesário...</div>
+        </div>
+    </div>
+
+    <div class="teclado">
+        <button onclick="clicou(1)">1</button><button onclick="clicou(2)">2</button><button onclick="clicou(3)">3</button>
+        <button onclick="clicou(4)">4</button><button onclick="clicou(5)">5</button><button onclick="clicou(6)">6</button>
+        <button onclick="clicou(7)">7</button><button onclick="clicou(8)">8</button><button onclick="clicou(9)">9</button>
+        <button class="btn-corrige" onclick="corrige()">CORRIGE</button>
+        <button onclick="clicou(0)">0</button>
+        <div style="background:#222"></div>
+    </div>
+
+    <div class="acoes">
+        <button class="btn-acao btn-branco" id="btn-branco" onclick="votarBranco()" disabled>BRANCO</button>
+        <button class="btn-acao btn-adicionar" id="btn-add" onclick="adicionarCandidato()" disabled>+ ADD</button>
+        <button class="btn-confirmar btn-acao" id="btn-conf" onclick="confirmarVoto()" disabled>CONFIRMAR</button>
+    </div>
+</div>
+
+<div class="painel-mesario">
+    <button class="btn-controle btn-f1" onclick="liberarUrna()">[F1] LIBERAR VOTO</button>
+</div>
+
+<script>
+// Sons da Urna (Certifique-se de que os arquivos existam na pasta)
+const somTeclado = new Audio("botao2.mp3");
+const somFinal = new Audio("botao1.mp3");
+
+// CONFIGURAÇÃO DOS CANDIDATOS (Separados por Cargo)
+const CONFIG_IPB = {
+    titulo: "CONSELHO IPB BONGI",
+    candidatos: {
+        "diacono": {
+            "10": { nome: "Billy Gran", foto: "billy.jpg" },
+            "20": { nome: "Calvino", foto: "calvino.jpg" },
+            "30": { nome: "Jhon Huss", foto: "huss.jpg" }
+        },
+        "presbitero": {
+            "10": { nome: "Lutero", foto: "lutero.jpg" },
+            "20": { nome: "Simon", foto: "simon.jpg" },
+            "30": { nome: "Paulo", foto: "paulo1.jpg" }
+        }
+    }
+};
+
+// Armazenamento dos votos separados por cargo
+let bancoGeralVotos = {
+    "diacono": {},
+    "presbitero": {}
+}; 
+
+let totalGeralEleitores = 0;
+let numDigitado = "";
+let votosDoEleitorAtual = [];
+let urnaLiberada = false;
+let eleicaoEncerrada = false;
+
+// Controle de fluxo da tela (Primeiro Diácono, depois Presbítero)
+let etapaAtual = "diacono"; 
+
+// CAPTURA DAS TECLAS DO TECLADO
+document.addEventListener("keydown", function(event) {
+    if (event.key === "F1") {
+        event.preventDefault(); 
+        liberarUrna();
+    } else if (event.key === "F4") {
+        event.preventDefault(); 
+        encerrarEleicao();
+    }
+});
+
+function clicou(n) {
+    if (!urnaLiberada || eleicaoEncerrada || numDigitado.length >= 2) return;
+    try { somTeclado.currentTime = 0; somTeclado.play(); } catch(e){}
+    
+    // Se o eleitor tinha selecionado Branco e digitou um número, cancela o Branco
+    if (votosDoEleitorAtual.includes("Branco")) {
+        votosDoEleitorAtual = [];
+    }
+    
+    numDigitado += n;
+    atualizarDisplay();
+}
+
+function corrige() {
+    if (!urnaLiberada || eleicaoEncerrada) return;
+    numDigitado = "";
+    votosDoEleitorAtual = [];
+    atualizarDisplay();
+}
+
+function votarBranco() {
+    if (!urnaLiberada || eleicaoEncerrada) return;
+    try { somTeclado.currentTime = 0; somTeclado.play(); } catch(e){}
+    
+    numDigitado = "";
+    votosDoEleitorAtual = ["Branco"];
+    atualizarDisplay();
+}
+
+function atualizarDisplay() {
+    const c = CONFIG_IPB.candidatos[etapaAtual][numDigitado];
+    
+    document.getElementById("exibe-numero").innerText = numDigitado || "--";
+    const boxFoto = document.getElementById("foto-box");
+    
+    if (c) {
+        document.getElementById("nome-exibe").innerText = c.nome;
+        document.getElementById("img-candidato").src = c.foto;
+        boxFoto.style.display = "block";
+    } else {
+        document.getElementById("nome-exibe").innerText = votosDoEleitorAtual.includes("Branco") ? "VOTO EM BRANCO" : "";
+        boxFoto.style.display = "none";
+    }
+
+    // Gerencia o texto da lista de votos na parte inferior da tela
+    if (votosDoEleitorAtual.includes("Branco")) {
+        document.getElementById("lista-votos").innerHTML = "<b>Votados nesta etapa:</b> Voto em Branco";
+    } else if (votosDoEleitorAtual.length === 0) {
+        document.getElementById("lista-votos").innerHTML = "Digite o número e toque em + ADD";
+    } else {
+        document.getElementById("lista-votos").innerHTML = "<b>Votados nesta etapa:</b> " + votosDoEleitorAtual.join(", ");
+    }
+}
+
+function adicionarCandidato() {
+    if (!urnaLiberada || votosDoEleitorAtual.includes("Branco")) return;
+    const c = CONFIG_IPB.candidatos[etapaAtual][numDigitado];
+    
+    if (c && !votosDoEleitorAtual.includes(c.nome)) {
+        votosDoEleitorAtual.push(c.nome);
+        numDigitado = "";
+        atualizarDisplay();
+    }
+}
+
+function confirmarVoto() {
+    if (!urnaLiberada || votosDoEleitorAtual.length === 0) return;
+    try { somFinal.play(); } catch(e){}
+    
+    // Salva os votos da etapa atual (incluindo o "Branco")
+    votosDoEleitorAtual.forEach(nome => {
+        bancoGeralVotos[etapaAtual][nome] = (bancoGeralVotos[etapaAtual][nome] || 0) + 1;
+    });
+
+    if (etapaAtual === "diacono") {
+        etapaAtual = "presbitero";
+        numDigitado = "";
+        votosDoEleitorAtual = [];
+        atualizarTelaVotacao(); 
+    } 
+    else if (etapaAtual === "presbitero") {
+        totalGeralEleitores++;
+        document.getElementById("qtd-eleitores").innerText = totalGeralEleitores;
+        urnaLiberada = false;
+        bloquearBotoes(true);
+
+        document.getElementById("conteudo-dinamico").innerHTML = `
+            <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; text-align:center;">
+                <h1 style="font-size:70px; color:#003366; margin:0">FIM</h1>
+                <p style="font-weight:bold">Votos Gravados com Sucesso!</p>
+                <p style="font-size:12px">Aguarde o mesário liberar para a próxima pessoa.</p>
+            </div>
+        `;
+    }
+}
+
+function atualizarTelaVotacao() {
+    let nomeCargoDisplay = etapaAtual === "diacono" ? "1º - VOTAÇÃO PARA DIÁCONO" : "2º - VOTAÇÃO PARA PRESBÍTERO";
+    
+    document.getElementById("tela-urna").innerHTML = `
+        <div id="conteudo-dinamico" style="height: 100%; display: flex; flex-direction: column;">
+            <div class="header-eleicao">
+                <span class="tipo-eleicao">${CONFIG_IPB.titulo}</span>
+                <span class="cargo-eleicao" id="txt-cargo">${nomeCargoDisplay}</span>
+            </div>
+            <img src="presbiteriana.jpg" class="logo-sarca" alt="Logo">
+            <div class="numero-area">NÚMERO: <span id="exibe-numero">--</span></div>
+            <div class="foto-candidato" id="foto-box"><img src="" id="img-candidato"></div>
+            <div class="nome-candidato" id="nome-exibe"></div>
+            <div class="selecionados-lista" id="lista-votos">Digite o número e toque em + ADD</div>
+        </div>
+    `;
+    
+    numDigitado = "";
+    votosDoEleitorAtual = [];
+    atualizarDisplay();
+}
+
+function liberarUrna() {
+    if (eleicaoEncerrada) return;
+    urnaLiberada = true;
+    etapaAtual = "diacono"; 
+    bloquearBotoes(false);
+    atualizarTelaVotacao();
+}
+
+function encerarEleicao() { // Mantida a assinatura antiga caso chamada externa existisse
+    encerrarEleicao();
+}
+
+function encerrarEleicao() {
+    if (totalGeralEleitores === 0) {
+        alert("Nenhum eleitor votou ainda!");
+        return;
+    }
+    
+    if (!confirm("Deseja realmente encerrar a votação e gerar o PDF de resultados?")) return;
+
+    eleicaoEncerrada = true;
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    doc.setFontSize(16);
+    doc.setFont("helvetica", "bold");
+    doc.text("RELATÓRIO DE APURAÇÃO - IPB BONGI", 20, 20);
+    doc.setFontSize(12);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Eleição: ${CONFIG_IPB.titulo}`, 20, 30);
+    doc.text(`Total de Eleitores que Participaram: ${totalGeralEleitores}`, 20, 38);
+    doc.line(20, 42, 190, 42);
+
+    let y = 50;
+
+    function imprimirResultados(idCargo, nomeCargo) {
+        doc.setFontSize(14);
+        doc.setFont("helvetica", "bold");
+        doc.text(`Resultados: ${nomeCargo}`, 20, y);
+        y += 8;
+        
+        doc.setFontSize(12);
+        doc.setFont("helvetica", "normal");
+
+        let listaCandidatos = Object.values(CONFIG_IPB.candidatos[idCargo]);
+        let resultados = listaCandidatos.map(c => {
+            return {
+                nome: c.nome,
+                votos: bancoGeralVotos[idCargo][c.nome] || 0
+            };
+        });
+        
+        resultados.sort((a, b) => b.votos - a.votos);
+
+        resultados.forEach(cand => {
+            let percent = ((cand.votos / totalGeralEleitores) * 100).toFixed(1);
+            doc.text(`${cand.nome}: ${cand.votos} voto(s) (${percent}%)`, 20, y);
+            y += 8;
+
+            if(y > 270) { 
+                doc.addPage();
+                y = 20;
+            }
+        });
+        
+        // Adiciona a linha de Votos em Branco ao final da listagem do cargo
+        let brancos = bancoGeralVotos[idCargo]["Branco"] || 0;
+        let percentBranco = ((brancos / totalGeralEleitores) * 100).toFixed(1);
+        
+        doc.setFont("helvetica", "bolditalic");
+        doc.text(`Votos em Branco: ${brancos} voto(s) (${percentBranco}%)`, 20, y);
+        doc.setFont("helvetica", "normal");
+        y += 12;
+
+        if(y > 270) { 
+            doc.addPage();
+            y = 20;
+        }
+    }
+
+    imprimirResultados("diacono", "DIÁCONOS");
+    doc.line(20, y-4, 190, y-4); 
+    y += 4;
+    imprimirResultados("presbitero", "PRESBÍTEROS");
+
+    doc.save("Resultado_Final_IPB.pdf");
+    alert("Eleição encerrada! O PDF foi gerado.");
+}
+
+function bloquearBotoes(status) {
+    document.getElementById("btn-branco").disabled = status;
+    document.getElementById("btn-add").disabled = status;
+    document.getElementById("btn-conf").disabled = status;
+}
+</script>
+</body>
+</html>
